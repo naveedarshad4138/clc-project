@@ -10,7 +10,8 @@ from .models import MemberRole
 
 
 class HasPortalRole(BasePermission):
-    """Signed in, working as ole, with a portal session that is still open."""
+    """Signed in, working as 
+ole, with a portal session that is still open."""
     role = None
     message = 'You cannot do this in the role you are working as.'
 
@@ -50,6 +51,20 @@ def portal_api(methods):
 def admin_api(methods):
     def wrap(fn):
         return api_view(methods)(authentication_classes([JWTAuthentication])(permission_classes([IsClcAdmin])(fn)))
+    return wrap
+
+
+class IsSuperAdmin(IsClcAdmin):
+    """A CLC Admin whose account is the super admin (Django superuser)."""
+    message = 'Only the super admin can do this.'
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and request.user.is_superuser
+
+
+def super_admin_api(methods):
+    def wrap(fn):
+        return api_view(methods)(authentication_classes([JWTAuthentication])(permission_classes([IsSuperAdmin])(fn)))
     return wrap
 
 

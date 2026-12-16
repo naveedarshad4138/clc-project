@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Briefcase, Building2, CalendarCheck, CreditCard, ChevronDown, Inbox, LayoutDashboard, LogOut, Menu, MessageCircle, MessagesSquare, Mic, Package, Radio, Scale, UserCircle, Users, Workflow } from 'lucide-react'
+import { Briefcase, Building2, CalendarCheck, CreditCard, ChevronDown, Inbox, LayoutDashboard, LogOut, Menu, MessageCircle, MessagesSquare, Mic, Package, Radio, Scale, Settings, UserCircle, Users, Workflow } from 'lucide-react'
 import { signOut } from './api.js'
 import { ROLES } from './data.js'
 import { Avatar } from './shared.jsx'
@@ -15,6 +15,7 @@ import AdminMatters from './Matters.jsx'
 import { FirmCases, FirmOverview, FirmProfile, FirmReferrals, FirmTeam } from './Firm.jsx'
 import { AdvocateMatters, AdvocateOverview, AdvocateDetails, AdvocateSubscription } from './Advocate.jsx'
 import { Bell, useChatUnread } from './Notifications.jsx'
+import AdminSettings, { BackupAlert } from './Settings.jsx'
 import { navigate } from '../router.js'
 
 // One entry per sidebar link: [path, label, icon, page]
@@ -31,6 +32,7 @@ const NAV = {
     ['packages', 'Packages & services', Package, AdminPackages],
     ['media', 'Podcast & posts', Mic, AdminMediaPosts],
     ['live', 'Live podcast', Radio, LivePodcast],
+    ['settings', 'Settings', Settings, AdminSettings], // super admin only
   ],
   firm: [
     ['overview', 'Overview', LayoutDashboard, FirmOverview],
@@ -110,7 +112,8 @@ export default function Dashboard({ path }) {
   const chatUnread = useChatUnread(auth && own && role === own.key ? role : null)
 
   if (!auth || role !== own.key) return null
-  const items = NAV[role]
+  const superAdmin = role === 'admin' && !!auth.user.is_superuser
+  const items = NAV[role].filter(([p]) => p !== 'settings' || superAdmin)
   const active = items.find(([p]) => p === page) || items[0]
   const Page = active[3]
 
@@ -136,6 +139,7 @@ export default function Dashboard({ path }) {
             <UserMenu auth={auth} onSignOut={signOut} />
           </div>
         </header>
+        {superAdmin && <BackupAlert />}
         <main className="d-content" key={`${role}/${active[0]}`}><Page /></main>
       </div>
     </div>

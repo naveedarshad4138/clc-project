@@ -1,6 +1,8 @@
 import uuid
+from datetime import time
 
 from django.db import models
+from django.utils import timezone
 
 
 class Lang(models.TextChoices):
@@ -165,3 +167,31 @@ class ServicePackage(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class BackupSettings(models.Model):
+    """The daily database backup (one row). The time is Tanzania time."""
+    enabled = models.BooleanField(default=True)
+    run_at = models.TimeField(default=time(4, 0))
+    armed_at = models.DateTimeField(default=timezone.now)  # switched on, or time changed: earlier times are not "missed"
+
+    class Meta:
+        db_table = 'backup_settings'
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class BackupRun(models.Model):
+    """One attempt to back up the database. The dump file is deleted after 3 days; this line of history stays."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    started_at = models.DateTimeField()
+    ok = models.BooleanField()
+    filename = models.CharField(max_length=60, blank=True, default='')
+    size = models.BigIntegerField(default=0)
+    error = models.TextField(blank=True, default='')
+
+    class Meta:
+        db_table = 'backup_runs'
+        ordering = ['-started_at']

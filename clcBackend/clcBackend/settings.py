@@ -196,6 +196,10 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='CLC <no-reply@clc.tz>')
 # Client documents received on WhatsApp (use S3 through django-storages in production)
 MEDIA_ROOT = env('STORAGE_DIR', default=str(BASE_DIR / 'storage'))
 
+# Daily database backup (pg_dump to BACKUP_DIR; kept 3 days)
+BACKUP_DIR = env('BACKUP_DIR', default=str(BASE_DIR / 'backups'))
+PG_DUMP = env('PG_DUMP', default='pg_dump')
+
 # YouTube Data API key (Google Cloud Console > YouTube Data API v3): lets the website detect when CLC goes live
 YOUTUBE_API_KEY = env('YOUTUBE_API_KEY', default='')
 
