@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, CircleAlert, Loader2, Lock, MessageCircle, Send, UserRound } from 'lucide-react'
-import { api } from './api.js'
+import { api, upload } from './api.js'
+import { ChatMedia, ComposerTools } from './chatMedia.jsx'
 import { useLiveChat } from './liveChat.js'
 
 /* Private chat between CLC and one advocate. One thread per advocate; only the two sides can read it. */
@@ -57,7 +58,7 @@ export function AdminTeamChat() {
 
       <section className="inb-thread">
         {selected
-          ? <Thread key={selected} path={`admin/team-chat/${selected}/`} viewer="clc" live={live} bump={bump} onChanged={loadList} onBack={() => setSelected(null)} />
+          ? <Thread key={selected} path={`admin/team-chat/${selected}/`} mediaPath={`chat-media/team/${selected}/`} viewer="clc" live={live} bump={bump} onChanged={loadList} onBack={() => setSelected(null)} />
           : <div className="inb-none"><MessageCircle size={34} /><p>Choose an advocate to chat with them privately. Only you and that advocate can read the chat.</p></div>}
       </section>
     </div>
@@ -70,18 +71,21 @@ export function AdvocateTeamChat() {
   const live = useLiveChat(() => setBump((b) => b + 1))
   return (
     <div className="inb has-thread tc-solo">
-      <section className="inb-thread"><Thread path="advocate/team-chat/" viewer="advocate" live={live} bump={bump} /></section>
+      <section className="inb-thread"><Thread path="advocate/team-chat/" mediaPath="chat-media/team/" viewer="advocate" live={live} bump={bump} /></section>
     </div>
   )
 }
 
-function Thread({ path, viewer, live, bump, onChanged, onBack }) {
+function Thread({ path, mediaPath, viewer, live, bump, onChanged, onBack }) {
   const clc = viewer === 'clc'
   const [t, setT] = useState(null)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
+  const [file, setFile] = useState(null)
+  const [attachments, setAttachments] = useState({})
   const [caseId, setCaseId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(null)
   const end = useRef(null)
   const count = useRef(0)
   const first = useRef(true)
@@ -97,24 +101,47 @@ function Thread({ path, viewer, live, bump, onChanged, onBack }) {
     return () => clearInterval(id)
   }, [load, live, bump])
 
+  // Team-chat files also use the separate media endpoints; the messages call above stays as it is.
+  useEffect(() => {
+    if (!mediaPath) return
+    let alive = true
+    const loadMedia = () => api(mediaPath).then((d) => { if (alive) setAttachments(d.attachments || {}) }).catch(() => {})
+    loadMedia()
+    const id = setInterval(loadMedia, live ? 60000 : 8000)
+    return () => { alive = false; clearInterval(id) }
+  }, [mediaPath, live, bump])
+
   useEffect(() => {
     if (t && t.messages.length !== count.current) { count.current = t.messages.length; end.current?.scrollIntoView({ block: 'end' }) }
   }, [t])
 
   const send = async (e) => {
     e?.preventDefault()
-    if (!text.trim() || busy) return
+    const body = text.trim()
+    if ((!body && !file) || busy) return
     setBusy(true)
     setError('')
     try {
-      setT(await api(path, { method: 'POST', body: { body: text, case_id: caseId || undefined } }))
+      if (file) {
+        const form = new FormData()
+        form.append('file', file)
+        if (body) form.append('body', body)
+        if (caseId) form.append('case_id', caseId)
+        const res = await upload(`${mediaPath}send/`, form, setProgress)
+        setT(res)
+        setAttachments(res.attachments || {})
+      } else {
+        setT(await api(path, { method: 'POST', body: { body: text, case_id: caseId || undefined } }))
+      }
       setText('')
+      setFile(null)
       setCaseId('')
       onChanged?.()
     } catch (err) {
       setError(err.message)
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -141,7 +168,8 @@ function Thread({ path, viewer, live, bump, onChanged, onBack }) {
             <div key={m.id} className={`inb-msg ${mine ? 'out staff' : 'in'}`}>
               <small>{mine ? 'You' : clc ? t.advocate.name : `${m.author} (CLC)`} · {when(m.at)}{mine && m.seen ? ' · Seen' : ''}</small>
               {m.case_ref && <a className="tc-ref" href={href}>Matter {m.case_ref}</a>}
-              <p>{m.body}</p>
+              {m.body && <p>{m.body}</p>}
+              <ChatMedia attachments={attachments} id={m.id} />
             </div>
           )
         })}
@@ -151,6 +179,8 @@ function Thread({ path, viewer, live, bump, onChanged, onBack }) {
       {error && <p className="fb-error inb-err"><CircleAlert size={16} /> {error}</p>}
       <form className="inb-compose tc-compose" onSubmit={send}>
         <div className="tc-compose-main">
+          <ComposerTools file={file} onFile={setFile} onClear={() => setFile(null)}
+            onEmoji={(e) => setText((t) => t + e)} progress={progress} />
           {t.matters.length > 0 && (
             <select className="tc-case" value={caseId} onChange={(e) => setCaseId(e.target.value)} aria-label="About a matter (optional)">
               <option value="">About a matter (optional)</option>
@@ -160,7 +190,7 @@ function Thread({ path, viewer, live, bump, onChanged, onBack }) {
           <textarea rows={2} value={text} maxLength={4000} placeholder={clc ? `Write to ${t.advocate.name}…` : 'Write to CLC…'}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }} />
         </div>
-        <button className="btn btn-gold" disabled={busy || !text.trim()} aria-label="Send">{busy ? <Loader2 size={16} className="spin" /> : <Send size={16} />}</button>
+        <button className="btn btn-gold" disabled={busy || (!text.trim() && !file)} aria-label="Send">{busy ? <Loader2 size={16} className="spin" /> : <Send size={16} />}</button>
       </form>
     </>
   )

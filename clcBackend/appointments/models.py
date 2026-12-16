@@ -38,6 +38,7 @@ class Appointment(models.Model):
     status_note = models.TextField(blank=True, default='')  # e.g. why it was cancelled
     advocate = models.ForeignKey('accounts.Membership', null=True, blank=True, on_delete=models.SET_NULL,
                                  related_name='appointments')  # the advocate who takes this consultation
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)  # set when the reminder email/bell goes out
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -105,3 +105,24 @@ class InboxTests(TestCase):
         self.conv.save()
         row = next(r for r in self.get('').json() if r['client_name'] == 'Amina Said')
         self.assertEqual((row['matter_reference'], row['matter_id']), ('CLC/2026/0001', str(case.id)))
+
+    def test_staff_cannot_edit_or_delete_messages(self):
+        before = list(Message.objects.filter(conversation=self.conv).values_list('id', 'body'))
+        for method in (self.client.put, self.client.patch, self.client.delete):
+            res = method(f'/api/admin/conversations/{self.conv.id}/', **self.auth)
+            self.assertEqual(res.status_code, 405)
+        self.assertEqual(list(Message.objects.filter(conversation=self.conv).values_list('id', 'body')), before)
+
+    def test_released_chat_stays_with_the_bot_when_a_matter_is_open(self):
+        from chatbot.service import run_bot
+
+        Case.objects.create(reference='CLC/2026/0099', client=self.baraka, conversation=self.bot_conv)
+        run_bot(self.baraka, self.bot_conv, {'kind': 'text', 'text': 'hello'})
+        self.bot_conv.refresh_from_db()
+        self.assertEqual(self.bot_conv.status, 'queued')  # an open matter still goes to staff
+
+        self.post(f'{self.bot_conv.id}/take-over/')
+        self.post(f'{self.bot_conv.id}/release/')
+        run_bot(self.baraka, self.bot_conv, {'kind': 'text', 'text': 'hello again'})
+        self.bot_conv.refresh_from_db()
+        self.assertEqual(self.bot_conv.status, 'bot')  # the release is respected, the bot answers

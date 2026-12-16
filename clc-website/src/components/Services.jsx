@@ -13,7 +13,11 @@ export function ServicesOverview() {
   return (
     <section className="section services-overview" id="services">
       <div className="container">
-        <SectionHead title={t(UI.services.title)} />
+        <span className="home-eyebrow">{t(UI.services.eyebrow)}</span>
+        <SectionHead
+          title={t({ sw: 'Unahitaji msaada gani?', en: 'What can we help you with?', zh: '您需要什么帮助？' })}
+          sub={t({ sw: 'Chagua huduma inayohusu jambo lako.', en: 'Choose the service that fits your needs.', zh: '选择符合您需求的服务。' })}
+        />
       </div>
     </section>
   )
@@ -51,6 +55,7 @@ function ServiceBand({ s, index }) {
           <div className={`media-main ${playable ? 'is-video' : ''}`}>
             <BandMedia media={s.media} icon={Icon} />
           </div>
+          <div className="home-band-caption" aria-hidden="true">CLC <span>{String(index + 1).padStart(2, '0')}</span></div>
         </Reveal>
 
         <Reveal className="band-copy" delay={0.1}>

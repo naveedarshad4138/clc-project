@@ -229,6 +229,27 @@ def admin_review_document(request, app_id, doc_id):
     return _result(app)
 
 
+@staff_api(['PATCH'])
+def admin_update_advocate(request, app_id, advocate_id):
+    """CLC records the practising certificate number/expiry after checking the uploaded certificate."""
+    app = _app(app_id)
+    if app.status not in (AppStatus.SUBMITTED, AppStatus.UNDER_REVIEW, AppStatus.CORRECTION_REQUIRED,
+                          AppStatus.MEETING_PENDING, AppStatus.AGREEMENTS_PENDING):
+        raise ServiceError('This firm has already been decided; update the advocate on the Users page.', 409)
+    advocate = get_object_or_404(ApplicationAdvocate, id=advocate_id, application=app)
+    if 'practising_certificate' in request.data:
+        advocate.practising_certificate = (request.data.get('practising_certificate') or '').strip()[:100]
+    if 'certificate_expiry' in request.data:
+        raw = str(request.data.get('certificate_expiry') or '')
+        expiry = parse_date(raw) if raw else None
+        if raw and expiry is None:
+            raise ServiceError('Enter a valid certificate expiry date.', 400)
+        advocate.certificate_expiry = expiry
+    advocate.save(update_fields=['practising_certificate', 'certificate_expiry'])
+    services.audit(app, 'advocate.certificate_updated', request, {'advocate': advocate.full_name})
+    return _result(app)
+
+
 @staff_api(['POST'])
 def admin_request_changes(request, app_id):
     app = _app(app_id)

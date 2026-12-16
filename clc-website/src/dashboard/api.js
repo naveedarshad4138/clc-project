@@ -78,6 +78,40 @@ export async function api(path, { method = 'GET', body, headers } = {}) {
   return data
 }
 
+// File uploads go through XHR so the screen can show real upload progress.
+// fetch() cannot report how much of a body has been sent.
+function uploadOnce(path, form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    const access = readAuth()?.access
+    xhr.open('POST', `/api/${path}`)
+    xhr.timeout = 600000 // slow phone networks can take a while for a large video
+    if (access) xhr.setRequestHeader('Authorization', `Bearer ${access}`)
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total) }
+    xhr.onload = () => {
+      let data = {}
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : {} } catch { data = {} }
+      resolve({ status: xhr.status, data })
+    }
+    xhr.onerror = () => reject(new ApiError(0, { detail: 'Could not reach the server. Check your connection and try again.' }))
+    xhr.ontimeout = () => reject(new ApiError(0, { detail: 'The upload timed out. Please try again.' }))
+    xhr.send(form)
+  })
+}
+
+export async function upload(path, form, onProgress) {
+  onProgress?.(0)
+  let res = await uploadOnce(path, form, onProgress)
+  if (res.status === 401 && readAuth()?.refresh) {
+    if (await refreshTokens()) res = await uploadOnce(path, form, onProgress)
+    else sessionExpired()
+  }
+  if (res.status === 204) return null
+  if (res.status < 200 || res.status >= 300) throw new ApiError(res.status, res.data)
+  onProgress?.(1) // the file is in; the server is still saving and answering
+  return res.data
+}
+
 // Downloads a protected file (the browser cannot send our token on a plain link).
 export async function download(path, filename) {
   let res = await send(path, 'GET')

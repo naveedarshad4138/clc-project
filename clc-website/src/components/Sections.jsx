@@ -40,10 +40,10 @@ function LaptopMock() {
 function SignMock() {
   return (
     <div className="signmock">
-      <img src="/images/deed.jpg" alt="" />
-      <motion.span className="stamp" initial={{ scale: 2.2, opacity: 0, rotate: -25 }} whileInView={{ scale: 1, opacity: 1, rotate: -12 }} viewport={{ once: true }} transition={{ delay: 0.6, type: 'spring', stiffness: 200, damping: 12 }}>
+      <video src="/images/deed.mp4" autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+      {/* <motion.span className="stamp" initial={{ scale: 2.2, opacity: 0, rotate: -25 }} whileInView={{ scale: 1, opacity: 1, rotate: -12 }} viewport={{ once: true }} transition={{ delay: 0.6, type: 'spring', stiffness: 200, damping: 12 }}>
         <BadgeCheck size={18} /> APPROVED
-      </motion.span>
+      </motion.span> */}
     </div>
   )
 }

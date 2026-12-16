@@ -137,7 +137,7 @@ def select_role(request):
         'access': str(refresh_token.access_token),
         'refresh': str(refresh_token),
         'membership': membership_payload(membership),
-        'user': {'id': str(user.id), 'full_name': user.full_name, 'email': user.email, 'is_superuser': user.is_superuser},
+        'user': {'id': str(user.id), 'full_name': user.full_name, 'email': user.email},
     })
 
 

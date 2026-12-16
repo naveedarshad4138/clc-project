@@ -159,6 +159,35 @@ class OnboardingFlowTests(TestCase):
         self.assertEqual(self.post('onboarding/applications/', two_reps).status_code, 400)
         self.assertEqual(self.post('onboarding/applications/', payload(phone_e164='0712440120')).json()['application']['phone_e164'], '+255712440120')
 
+    def test_clc_records_the_certificate_number_instead_of_the_firm(self):
+        advocate = dict(payload()['advocates'][0])
+        advocate.pop('practising_certificate')  # the public form no longer asks for it
+        created = self.post('onboarding/applications/', payload(advocates=[advocate])).json()
+        app_id, token = created['application']['id'], created['token']
+        for t in REQUIRED_FIRM_DOCS:
+            self.assertEqual(self.upload(app_id, token, t).status_code, 201)
+        adv_id = created['application']['advocates'][0]['id']
+        self.upload(app_id, token, DocType.PRACTISING_CERTIFICATE, adv_id)
+        res = self.post(f'onboarding/applications/{app_id}/submit/', applicant=token)
+        self.assertEqual(res.status_code, 200, res.content)  # the missing number does not block submission
+
+        expiry = str(date.today() + timedelta(days=365))
+        res = self.client.patch(
+            f'/api/onboarding/admin/applications/{app_id}/advocates/{adv_id}/',
+            {'practising_certificate': 'PC-99', 'certificate_expiry': expiry},
+            content_type='application/json', HTTP_AUTHORIZATION=f'Bearer {self.admin}')
+        self.assertEqual(res.status_code, 200, res.content)
+        row = next(a for a in res.json()['advocates'] if a['id'] == adv_id)
+        self.assertEqual((row['practising_certificate'], row['certificate_expiry']), ('PC-99', expiry))
+        self.assertTrue(ActivityEvent.objects.filter(entity_id=app_id, action='advocate.certificate_updated').exists())
+        # after approval the policy cannot be changed here any more
+        FirmApplication.objects.filter(id=app_id).update(status=AppStatus.APPROVED_FOR_TRIAL)
+        res = self.client.patch(
+            f'/api/onboarding/admin/applications/{app_id}/advocates/{adv_id}/',
+            {'practising_certificate': 'PC-100'}, content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {self.admin}')
+        self.assertEqual(res.status_code, 409)
+
     def test_upload_rules(self):
         created = self.post('onboarding/applications/', payload()).json()
         app_id, token = created['application']['id'], created['token']

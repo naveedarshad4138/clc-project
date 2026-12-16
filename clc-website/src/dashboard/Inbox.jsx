@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bot, CircleAlert, FlaskConical, Loader2, Lock, RotateCcw, Send, UserRound, X } from 'lucide-react'
-import { api } from './api.js'
+import { api, upload } from './api.js'
 import { Badge } from './shared.jsx'
+import { ChatMedia, ComposerTools, mediaList } from './chatMedia.jsx'
 import { navigate } from '../router.js'
 
 const TABS = [['queued', 'Waiting'], ['with_staff', 'With staff'], ['bot', 'Bot'], ['closed', 'Closed'], ['all', 'All']]
@@ -80,7 +81,10 @@ function Thread({ id, onChanged }) {
   const [c, setC] = useState(null)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
+  const [file, setFile] = useState(null)
+  const [attachments, setAttachments] = useState({})
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(null)
   const end = useRef(null)
   const count = useRef(0)
 
@@ -90,6 +94,15 @@ function Thread({ id, onChanged }) {
     const t = setInterval(load, 4000)
     return () => clearInterval(t)
   }, [load])
+
+  // Pictures, documents, video and voice notes live in their own endpoint, so the conversation call is untouched.
+  const loadMedia = useCallback(() => api(`chat-media/admin/conversations/${id}/`)
+    .then((d) => setAttachments(d.attachments || {})).catch(() => {}), [id])
+  useEffect(() => {
+    loadMedia()
+    const t = setInterval(loadMedia, 8000)
+    return () => clearInterval(t)
+  }, [loadMedia])
 
   const items = c ? [...c.messages.map((m) => ({ ...m, kind: 'msg' })), ...(c.events || []).map((e) => ({ ...e, kind: 'event' }))].sort((a, b) => new Date(a.at) - new Date(b.at)) : []
   useEffect(() => {
@@ -104,19 +117,32 @@ function Thread({ id, onChanged }) {
 
   const send = async (e) => {
     e?.preventDefault()
-    if (!text.trim() || busy) return
+    const body = text.trim()
+    if ((!body && !file) || busy) return
     setBusy(true)
     setError('')
     try {
-      const res = await api(`admin/conversations/${id}/send/`, { method: 'POST', body: { text } })
-      setC(res.conversation)
+      if (file) {
+        const form = new FormData()
+        form.append('file', file)
+        if (body) form.append('caption', body)
+        const res = await upload(`chat-media/admin/conversations/${id}/send/`, form, setProgress)
+        setC(res.conversation)
+        if (res.attachments) setAttachments(res.attachments)
+      } else {
+        const res = await api(`admin/conversations/${id}/send/`, { method: 'POST', body: { text } })
+        setC(res.conversation)
+      }
       setText('')
+      setFile(null)
       onChanged()
     } catch (err) {
       setError(err.message)
       load()
+      loadMedia()
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -148,7 +174,8 @@ function Thread({ id, onChanged }) {
         ) : (
           <div key={m.id} className={`inb-msg ${m.direction === 'inbound' ? 'in' : 'out'} ${m.sender}`}>
             <small>{m.sender === 'client' ? (c.client_name || 'Client') : m.sender === 'bot' ? 'CLC bot' : m.staff || 'CLC team'} · {when(m.at)}</small>
-            <p>{m.body || `(${m.type})`}</p>
+            {m.body ? <p>{m.body}</p> : mediaList(attachments, m.id).length === 0 ? <p>({m.type})</p> : null}
+            <ChatMedia attachments={attachments} id={m.id} />
             {m.status === 'failed' && <span className="inb-fail"><CircleAlert size={12} /> Not delivered{m.error ? `: ${m.error}` : ''}</span>}
           </div>
         ))}
@@ -161,10 +188,14 @@ function Thread({ id, onChanged }) {
       ) : !c.window_open ? (
         <p className="inb-note"><Lock size={14} /> It has been more than 24 hours since the client last wrote, so WhatsApp does not allow a free message. You can reply once they write again.</p>
       ) : (
-        <form className="inb-compose" onSubmit={send}>
-          <textarea rows={2} value={text} placeholder={c.status === 'with_staff' ? 'Write a message to the client on WhatsApp…' : 'Write a message. Sending takes over this chat, so the bot stops replying.'}
-            onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }} />
-          <button className="btn btn-gold" disabled={busy || !text.trim()} aria-label="Send">{busy ? <Loader2 size={16} className="spin" /> : <Send size={16} />}</button>
+        <form className="inb-compose cm-compose" onSubmit={send}>
+          <div className="cm-compose-main">
+            <ComposerTools file={file} onFile={setFile} onClear={() => setFile(null)}
+              onEmoji={(e) => setText((t) => t + e)} whatsapp progress={progress} />
+            <textarea rows={2} value={text} placeholder={c.status === 'with_staff' ? 'Write a message to the client on WhatsApp…' : 'Write a message. Sending takes over this chat, so the bot stops replying.'}
+              onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }} />
+          </div>
+          <button className="btn btn-gold" disabled={busy || (!text.trim() && !file)} aria-label="Send">{busy ? <Loader2 size={16} className="spin" /> : <Send size={16} />}</button>
         </form>
       )}
     </>

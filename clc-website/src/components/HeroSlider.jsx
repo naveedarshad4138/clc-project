@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { CalendarDays } from 'lucide-react'
 import { UI, useLang } from '../i18n.jsx'
 import { WhatsAppIcon } from './Icons.jsx'
 import { waLink } from '../data.js'
@@ -9,21 +10,33 @@ const DURATION = 6500
 const SLIDES = [
   {
     bg: '/images/people-lawyers.png',
-    main: '/images/woman-people.png',
-    mainPos: 'center top',
-    fit: 'contain',
+    main: '/images/lawyer-help.png',
+    mainPos: 'center 34%',
+    fit: 'cover',
     wa: 'Habari, nahitaji msaada wa kisheria',
   },
   {
     bg: '/images/people-lawyers.png',
-    main: '/images/man-people.png',
+    main: '/images/man-people.mp4',
     mainPos: 'center top',
-    fit: 'contain',
+    fit: 'cover',
     compact: true,
     reverse: true,
     wa: 'Nataka kujua zaidi kuhusu huduma zenu',
   },
 ]
+
+const HOME_COPY = {
+  eyebrow: { sw: 'Msaada wa kisheria · Tanzania', en: 'Legal assistance · Tanzania', zh: '法律援助 · 坦桑尼亚' },
+  title: { sw: 'Haki inaanza kwa kujua hatua', en: 'Justice starts with knowing', zh: '了解下一步，' },
+  accent: { sw: 'inayofuata.', en: 'what comes next.', zh: '迈向公正。' },
+  book: { sw: 'Panga appointment', en: 'Book an appointment', zh: '预约咨询' },
+  intro: {
+    sw: 'Una swali la kisheria? Anza kwa WhatsApp au panga muda wa kuzungumza na wakili.',
+    en: 'Have a legal question? Start on WhatsApp or book a time to speak with an advocate.',
+    zh: '有法律问题？通过 WhatsApp 联系我们，或预约与律师交谈。',
+  },
+}
 
 const textVariants = {
   hidden: { opacity: 0, y: 28 },
@@ -63,6 +76,7 @@ export default function HeroSlider() {
         <div className="hero-copy">
           <AnimatePresence mode="wait">
             <motion.div key={index} className="hero-copy-in">
+              <span className="home-eyebrow">{t(HOME_COPY.eyebrow)}</span>
               <motion.h1
                 className={slide.compact ? 'hero-h1-sm' : undefined}
                 custom={1}
@@ -71,15 +85,18 @@ export default function HeroSlider() {
                 animate="show"
                 exit="exit"
               >
-                {t(copy.title)}
-                <br />
-                {t(copy.title2)} <em>{t(copy.accent)}</em>
+                {index === 0 ? (
+                  <>{t(HOME_COPY.title)} <em>{t(HOME_COPY.accent)}</em></>
+                ) : (
+                  <>{t(copy.title)}<br />{t(copy.title2)} <em>{t(copy.accent)}</em></>
+                )}
               </motion.h1>
+              {index === 0 && <p className="home-hero-intro">{t(HOME_COPY.intro)}</p>}
               <motion.div className="hero-ctas" custom={3} variants={textVariants} initial="hidden" animate="show" exit="exit">
                 <a href={waLink(slide.wa)} target="_blank" rel="noreferrer" className="btn btn-wa btn-lg">
                   <WhatsAppIcon /> {t(UI.cta.whatsapp)}
                 </a>
-                <a href="#book" className="btn btn-outline-gold btn-lg">{t(UI.cta.book)}</a>
+                <a href="#book" className="btn btn-outline-gold btn-lg"><CalendarDays size={18} /> {t(HOME_COPY.book)}</a>
               </motion.div>
             </motion.div>
           </AnimatePresence>
@@ -88,7 +105,12 @@ export default function HeroSlider() {
         <div className="hero-visual">
           <AnimatePresence mode="wait">
             <motion.div key={index} className="arch" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-              <img src={slide.main} alt="" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+              {/\.(mp4|webm|ogg)(\?|$)/i.test(slide.main) ? (
+                <video src={slide.main} autoPlay muted loop playsInline preload="metadata" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+              ) : (
+                <img src={slide.main} alt="" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+              )}
+              <span className="home-photo-label" aria-hidden="true">Community Legal Clinic</span>
             </motion.div>
           </AnimatePresence>
         </div>

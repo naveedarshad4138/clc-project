@@ -232,8 +232,9 @@ def submission_problems(app):
     if not advocates and not app.created_by_admin:
         p.append('Add at least one advocate who will handle CLC cases.')
     for a in advocates:
-        if not (a.practising_certificate and a.certificate_expiry):
-            p.append(f'{a.full_name}: practising certificate number and expiry date are required.')
+        # The certificate number is verified and recorded by CLC during review, not typed by the applicant.
+        if not a.certificate_expiry:
+            p.append(f'{a.full_name}: practising certificate expiry date is required.')
         if not a.practice_areas.exists() and not a.other_areas:
             p.append(f'{a.full_name}: choose at least one area of expertise.')
     if not app.created_by_admin:  # a CLC Admin may add a firm without its documents

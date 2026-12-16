@@ -19,6 +19,7 @@ urlpatterns = [
     path('onboarding/admin/compliance/', api.admin_compliance),
     path('onboarding/admin/applications/<uuid:app_id>/', api.admin_detail),
     path('onboarding/admin/applications/<uuid:app_id>/start-review/', api.admin_start_review),
+    path('onboarding/admin/applications/<uuid:app_id>/advocates/<uuid:advocate_id>/', api.admin_update_advocate),
     path('onboarding/admin/applications/<uuid:app_id>/documents/<uuid:doc_id>/review/', api.admin_review_document),
     path('onboarding/admin/applications/<uuid:app_id>/documents/<uuid:doc_id>/download/', api.admin_download),
     path('onboarding/admin/applications/<uuid:app_id>/requests/', api.admin_request_changes),

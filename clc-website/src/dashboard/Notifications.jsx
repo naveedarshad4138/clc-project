@@ -31,10 +31,11 @@ const ago = (d) => {
 const linkFor = (role, n) => {
   const id = n.entity_id
   if (n.entity_type === 'case' && id) return role === 'admin' ? `/app/admin/matters/${id}` : role === 'advocate' ? `/app/advocate/matters/${id}` : null
+  if (n.entity_type === 'case_message' && id) return role === 'admin' ? `/app/admin/matters/${id}` : role === 'advocate' ? `/app/advocate/matters/${id}` : null
   if (n.entity_type === 'conversation' && id && role === 'admin') return `/app/admin/conversations/${id}`
   if (n.entity_type === 'team_chat') return CHAT_ROLES.includes(role) ? `/app/${role}/team-chat` : null
+  if (n.entity_type === 'appointment') return role === 'admin' ? '/app/admin/appointments' : role === 'advocate' ? '/app/advocate' : null
   if (n.entity_type === 'firm_application' && role === 'admin') return '/app/admin/firms'
-  if (n.entity_type === 'database_backup' && role === 'admin') return '/app/admin/settings'
   return null
 }
 

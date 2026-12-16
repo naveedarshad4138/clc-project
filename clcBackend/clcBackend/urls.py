@@ -25,6 +25,7 @@ urlpatterns = [
     path('api/admin/', include('conversations.admin_urls')),
     path('api/advocate/', include('accounts.advocate_urls')),
     path('api/notifications/', include('notifications.urls')),
+    path('api/chat-media/', include('chatmedia.urls')),
     path('api/', include('chatbot.urls')),
     path('api/', include('onboarding.urls')),
     path('api/', include('core.urls')),

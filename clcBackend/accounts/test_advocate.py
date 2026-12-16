@@ -102,6 +102,13 @@ class AdvocatePortalTests(TestCase):
         self.assertFalse(chat['can_chat'])  # not started yet
         self.assertEqual(self.api('get', f'matters/{self.active_case.id}/messages/').json()['messages'], [])  # no conversation linked
 
+    def test_advocate_cannot_edit_or_delete_messages(self):
+        convo = self.new_case.conversation
+        before = list(convo.messages.values_list('id', 'body'))
+        for method in ('put', 'patch', 'delete'):
+            self.assertEqual(self.api(method, f'matters/{self.new_case.id}/messages/').status_code, 405)
+        self.assertEqual(list(convo.messages.values_list('id', 'body')), before)
+
     def test_advocate_takes_over_and_chats_after_starting_work(self):
         from unittest import mock
 

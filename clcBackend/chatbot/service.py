@@ -13,6 +13,8 @@ from conversations.models import (BotFlow, BotSession, BotSessionStep, Conversat
                                   DeliveryStatus, FlowStatus, FlowTrigger, Message, MessageStatusEvent,
                                   MsgDirection, SessionEnd, TriggerType)
 from core.models import ActorType, Channel
+from notifications.services import notify_client_message
+from tracking.models import ActivityEvent
 
 from . import whatsapp
 from .live import LiveEffects
@@ -142,15 +144,20 @@ def handle_message(m, profile_name=None):
             event['file']['message_id'] = str(inbound.id)
 
         if conv.status != ConversationStatus.BOT:
-            # With CLC or a firm: no bot reply. Files still land on the case.
+            # With CLC or a firm: no bot reply. Files still land on the case, and the people
+            # handling the chat are alerted (the assigned advocate too, when there is one).
             if event.get('file') and conv.case_id:
                 f = event['file']
                 Document.objects.create(case_id=conv.case_id, message=inbound, file_name=f['file_name'],
                                         mime_type=f['mime_type'], size_bytes=f['size_bytes'],
                                         storage_key=f['storage_key'], sha256=f['sha256'])
+            notify_client_message(conv, inbound, client)
             return
         for reply in run_bot(client, conv, event):
             queue_outbound(conv, wa_id, reply)
+        if conv.status != ConversationStatus.BOT:
+            # The bot just handed over (or an open matter was routed to its handler): tell staff.
+            notify_client_message(conv, inbound, client)
 
 
 def _client(wa_id, profile_name):
@@ -181,12 +188,18 @@ def run_bot(client, conv, event):
             turn = runtime.receive(state, event)
         else:
             # A client with an open case goes to whoever holds it, unless they ask for the menu.
+            # If a person explicitly released the chat back to the bot, let the bot answer instead.
             open_case = client.cases.exclude(status=CaseStatus.CLOSED).order_by('-created_at').first()
             if open_case and not restart:
-                conv.case = open_case
-                conv.status = ConversationStatus.WITH_STAFF if open_case.current_firm_id else ConversationStatus.QUEUED
-                conv.save(update_fields=['case', 'status'])
-                return []
+                handover = (ActivityEvent.objects.filter(entity_type='conversation', entity_id=conv.id,
+                                                         action__in=('conversation.taken_over', 'conversation.released_to_bot'))
+                            .order_by('-occurred_at', '-id').first())
+                released_back = bool(handover and handover.action == 'conversation.released_to_bot')
+                if not released_back:
+                    conv.case = open_case
+                    conv.status = ConversationStatus.WITH_STAFF if open_case.current_firm_id else ConversationStatus.QUEUED
+                    conv.save(update_fields=['case', 'status'])
+                    return []
             flow = match_flow(event.get('text'), restart)
             if flow is None:
                 return []

@@ -152,7 +152,7 @@ function ApplicationPage({ id }) {
           {error && (
             <div className="fb-error ap-error"><CircleAlert size={16} /> <div>{error.message}<Problems items={error.problems} /></div></div>
           )}
-          {tab === 'Overview' && <Overview app={app} />}
+          {tab === 'Overview' && <Overview app={app} act={act} />}
           {tab === 'Documents' && <Documents app={app} act={act} />}
           {tab === 'Meeting' && <Meeting app={app} act={act} />}
           {tab === 'Agreements' && <Agreements app={app} act={act} />}
@@ -172,7 +172,30 @@ function Panel({ title, children, wide = false }) {
   )
 }
 
-function Overview({ app }) {
+function AdvocateCertificate({ app, advocate, act }) {
+  const [number, setNumber] = useState(advocate.practising_certificate || '')
+  const [expiry, setExpiry] = useState(advocate.certificate_expiry || '')
+  const editable = ['submitted', 'under_review', 'correction_required', 'meeting_pending', 'agreements_pending'].includes(app.status)
+  if (!editable) {
+    return <DetailList rows={[['Practising certificate', advocate.practising_certificate], ['Certificate expires', advocate.certificate_expiry]]} />
+  }
+  return (
+    <div className="d-form ap-cert">
+      <label className="d-field"><span>Practising certificate number (verified by CLC)</span>
+        <input value={number} onChange={(e) => setNumber(e.target.value)} />
+      </label>
+      <label className="d-field"><span>Certificate expiry date</span>
+        <input type="date" value={expiry || ''} onChange={(e) => setExpiry(e.target.value)} />
+      </label>
+      <button className="btn btn-navy d-sm" onClick={() => act(`advocates/${advocate.id}/`,
+        { practising_certificate: number, certificate_expiry: expiry || null }, 'PATCH')}>
+        <Check size={14} /> Save certificate
+      </button>
+    </div>
+  )
+}
+
+function Overview({ app, act }) {
   return (
     <div className="ap-grid">
       <Panel title="Registration">
@@ -224,10 +247,8 @@ function Overview({ app }) {
           {app.advocates.map((a) => (
             <div key={a.id} className="ap-person">
               <strong>{a.full_name}</strong>
-              <DetailList rows={[
-                ['Roll number', a.roll_number], ['Email', a.email], ['Phone', a.phone_e164],
-                ['Practising certificate', a.practising_certificate], ['Certificate expires', a.certificate_expiry],
-              ]} />
+              <DetailList rows={[['Roll number', a.roll_number], ['Email', a.email], ['Phone', a.phone_e164]]} />
+              <AdvocateCertificate app={app} advocate={a} act={act} />
               <span className="ap-label">Areas of expertise</span>
               <div className="d-chips">{[...a.practice_areas.map((x) => x.replace(/_/g, ' ')), a.other_areas].filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>
             </div>

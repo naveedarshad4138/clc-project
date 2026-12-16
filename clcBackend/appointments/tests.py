@@ -1,12 +1,14 @@
 from datetime import date, timedelta
 
 from django.core import mail
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from accounts.models import User
 from appointments import availability
 from appointments.models import Appointment
 from core.models import ServicePackage
+from notifications.models import Notification
 
 
 def next_weekday(weekday, min_days=3):
@@ -157,3 +159,21 @@ class AppointmentTests(TestCase):
         self.assertEqual((ok['advocate_name'], ok['status']), ('Neema Lyimo', 'scheduled'))  # assigning does not change the status
         self.assertEqual(self.client.get('/api/admin/appointments/', **auth).json()[0]['advocate_name'], 'Neema Lyimo')
         self.assertEqual(patch({'advocate_id': None}).json()['advocate_name'], None)  # and it can be undone
+
+    # --- reminders
+    def test_reminder_command_emails_once_and_alerts_the_portal(self):
+        booked = self.book().json()
+        mail.outbox.clear()
+        call_command('send_appointment_reminders', hours=24 * 14, verbosity=0)
+        appt = Appointment.objects.get(id=booked['id'])
+        self.assertIsNotNone(appt.reminder_sent_at)
+        reminder = next(m for m in mail.outbox if m.to == ['neema@example.com'])
+        self.assertIn('Kumbusho', reminder.subject)
+        self.assertIn(booked['reference'], reminder.subject)
+        self.assertTrue(Notification.objects.filter(entity_type='appointment', entity_id=appt.id).exists())
+
+        # running the command again does not send a second reminder
+        mail.outbox.clear()
+        call_command('send_appointment_reminders', hours=24 * 14, verbosity=0)
+        self.assertEqual([m for m in mail.outbox if m.to == ['neema@example.com']], [])
+

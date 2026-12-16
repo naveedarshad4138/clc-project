@@ -53,20 +53,6 @@ def admin_api(methods):
     return wrap
 
 
-class IsSuperAdmin(IsClcAdmin):
-    """A CLC Admin whose account is the super admin (Django superuser)."""
-    message = 'Only the super admin can do this.'
-
-    def has_permission(self, request, view):
-        return super().has_permission(request, view) and request.user.is_superuser
-
-
-def super_admin_api(methods):
-    def wrap(fn):
-        return api_view(methods)(authentication_classes([JWTAuthentication])(permission_classes([IsSuperAdmin])(fn)))
-    return wrap
-
-
 def advocate_api(methods):
     def wrap(fn):
         return api_view(methods)(authentication_classes([JWTAuthentication])(permission_classes([IsAdvocate])(fn)))

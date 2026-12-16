@@ -95,6 +95,29 @@ def send_admin_notice(appt):
     return _send(EmailMessage(f'New appointment: {appt.full_name} — {day}, {hour}', body, to=recipients, reply_to=[appt.email]))
 
 
+def send_reminder(appt):
+    """To the visitor: a reminder a day before the appointment."""
+    lang = lang_of(appt)
+    day, hour = when(appt)
+    kind = KIND[lang][appt.meeting_kind]
+    how = HOW[lang][appt.meeting_kind].format(phone=appt.phone_e164)
+    if lang == 'sw':
+        subject = f'Kumbusho: appointment yako na CLC — {appt.reference}'
+        body = (f'Habari {appt.full_name},\n\nTunakukumbusha appointment yako na Community Legal Clinic kesho.\n\n'
+                f'Namba ya appointment: {appt.reference}\nHuduma: {appt.service}\nNjia: {kind}\n'
+                f'Tarehe: {day}\nSaa: {hour} (Saa za Afrika Mashariki)\n\n{how}\n\n'
+                f'Ukihitaji kubadilisha au kughairi, tuandikie WhatsApp {CLC_WHATSAPP} ukitaja namba ya appointment.\n\n'
+                f'Karibu sana,\nCommunity Legal Clinic')
+    else:
+        subject = f'Reminder: your CLC appointment — {appt.reference}'
+        body = (f'Hello {appt.full_name},\n\nThis is a reminder of your appointment with Community Legal Clinic.\n\n'
+                f'Reference: {appt.reference}\nService: {appt.service}\nMeeting: {kind}\n'
+                f'Date: {day}\nTime: {hour} (East Africa Time)\n\n{how}\n\n'
+                f'To change or cancel, message us on WhatsApp {CLC_WHATSAPP} and quote your reference.\n\n'
+                f'Kind regards,\nCommunity Legal Clinic')
+    return _send(EmailMessage(subject, body, to=[appt.email]))
+
+
 def send_cancellation(appt):
     """To the visitor: CLC cancelled the appointment."""
     lang = lang_of(appt)

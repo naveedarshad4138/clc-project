@@ -37,6 +37,13 @@ const EMPTY = {
 const DATES = ['registration_date', 'licence_expiry']
 const blankAdvocate = () => ({ full_name: '', roll_number: '', phone_e164: '', email: '', practising_certificate: '', certificate_expiry: '', practice_areas: [], other_areas: '' })
 
+// Keep the current step and unsaved answers in this browser so a reload does not lose work.
+const stepKey = (c) => (c ? `clc_join_step_${c.id}` : 'clc_join_step_new')
+const draftKey = (c) => (c ? `clc_join_draft_${c.id}` : 'clc_join_draft_new')
+const readLocal = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
+const writeLocal = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* private mode */ } }
+const dropLocal = (key) => { try { localStorage.removeItem(key) } catch { /* ignore */ } }
+
 const toForm = (app) => {
   const f = { ...EMPTY }
   Object.keys(EMPTY).forEach((k) => { if (app[k] != null) f[k] = app[k] })
@@ -56,7 +63,7 @@ const toPayload = (f) => {
 }
 
 // What must be filled before moving on from each step
-const missing = (step, f, admin = false) => {
+const missing = (step, f, admin = false, app = null, options = null) => {
   const need = (pairs) => pairs.filter(([, v]) => !String(v || '').trim()).map(([l]) => l)
   if (step === 0) return need([['firm name', f.firm_name], ['BRELA number', f.brela_number], ['registration date', f.registration_date], ['TIN', f.tin], ['licence number', f.licence_number], ['licence expiry', f.licence_expiry]])
   if (step === 1) return need([['region', f.region], ['district', f.district], ['ward', f.ward], ['street / building', f.street], ['official phone', f.phone_e164], ['official email', f.email], ['contact person', f.contact_person]])
@@ -83,7 +90,20 @@ const missing = (step, f, admin = false) => {
   if (step === 4) {
     const rows = f.advocates.filter((a) => a.full_name.trim())
     if (!rows.length) return admin ? [] : ['at least one advocate']
-    return rows.flatMap((a) => need([[`${a.full_name}: roll number`, a.roll_number], [`${a.full_name}: email`, a.email], [`${a.full_name}: certificate number`, a.practising_certificate], [`${a.full_name}: certificate expiry`, a.certificate_expiry]]))
+    return rows.flatMap((a) => {
+      const m = need([[`${a.full_name}: roll number`, a.roll_number], [`${a.full_name}: email`, a.email], [`${a.full_name}: certificate expiry`, a.certificate_expiry]])
+      if (!a.practice_areas.length && !String(a.other_areas || '').trim()) m.push(`${a.full_name}: at least one area of expertise`)
+      return m
+    })
+  }
+  if (step === 5) {
+    if (admin || !app || !options) return [] // an admin may add a firm without documents
+    const have = new Set((app.documents || []).map((d) => `${d.doc_type}:${d.advocate_id || ''}`))
+    const m = (options.required_documents || []).filter((d) => !have.has(`${d.type}:`)).map((d) => `upload ${d.label}`)
+    for (const a of app.advocates || []) {
+      if (!have.has(`practising_certificate:${a.id}`)) m.push(`upload the practising certificate for ${a.full_name}`)
+    }
+    return m
   }
   return []
 }
@@ -103,19 +123,69 @@ export default function Join({ resume, admin = false }) {
   const [errors, setErrors] = useState([])
   const [done, setDone] = useState(null)
   const [booting, setBooting] = useState(true)
+  const [optionsError, setOptionsError] = useState('')
+  const [loadError, setLoadError] = useState('')
+
+  const loadOptions = useCallback(() => {
+    setOptionsError('')
+    jreq('options/').then(setOptions).catch((e) => setOptionsError(errorLines(e).join(' ') || 'Could not load the form.'))
+  }, [])
+
+  useEffect(() => { loadOptions() }, [loadOptions])
 
   useEffect(() => {
-    jreq('options/').then(setOptions).catch((e) => setErrors(errorLines(e)))
     const c = resume || (admin ? null : saved.get())
-    if (!c) { setBooting(false); return }
+    if (!c) {
+      // Restore answers typed before the first Continue (nothing has been saved on the server yet).
+      if (!admin && !resume) {
+        const draft = readLocal(draftKey(null))
+        if (draft?.form) setForm((f) => ({ ...f, ...draft.form }))
+        if (Number.isInteger(draft?.step) && draft.step > 0 && draft.step < STEPS.length) setStep(draft.step)
+      }
+      setBooting(false)
+      return
+    }
     jreq(`applications/${c.id}/`, { token: c.token })
       .then((a) => {
-        if (a.editable) { setCreds(c); setApp(a); setForm(toForm(a)) } else if (!resume) saved.clear()
-        if (!a.editable && resume) navigate(`/join/track/${c.id}/${c.token}`)
+        if (!a.editable) {
+          if (!resume) { saved.clear(); dropLocal(stepKey(c)); dropLocal(draftKey(c)) }
+          if (resume) navigate(`/join/track/${c.id}/${c.token}`)
+          return
+        }
+        setCreds(c)
+        setApp(a)
+        let nextForm = toForm(a)
+        if (!admin) {
+          const draft = readLocal(draftKey(c))
+          const savedStep = Number(readLocal(stepKey(c)))
+          if (draft?.form && draft.base === a.updated_at) {
+            nextForm = { ...nextForm, ...draft.form }
+            if (Number.isInteger(draft.step) && draft.step > 0 && draft.step < STEPS.length) setStep(draft.step)
+          } else if (Number.isInteger(savedStep) && savedStep > 0 && savedStep < STEPS.length) {
+            setStep(savedStep)
+          }
+        }
+        setForm(nextForm)
       })
-      .catch(() => { if (!resume) saved.clear() })
+      .catch((e) => {
+        if (e.status === 403 || e.status === 404) {
+          if (!resume) { saved.clear(); dropLocal(stepKey(c)); dropLocal(draftKey(c)) }
+          setLoadError('This application link is no longer valid. Start a new application below.')
+        } else {
+          setLoadError(errorLines(e).join(' ') || 'Could not load your draft. Check your connection and try again.')
+        }
+      })
       .finally(() => setBooting(false))
-  }, [resume])
+  }, [resume, admin])
+
+  // Keep a local copy of the current step and answers. The server draft is still saved on Continue/Back.
+  useEffect(() => {
+    // Do not overwrite a stored draft with the empty form before it has been loaded.
+    if (admin || !started || booting || loadError) return
+    const key = draftKey(creds)
+    writeLocal(key, { form, step, base: app?.updated_at || null })
+    writeLocal(stepKey(creds), step)
+  }, [form, step, app, creds, started, admin, booting, loadError])
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
   const input = (k) => ({ value: form[k], onChange: (e) => set(k)(e.target.value) })
@@ -130,7 +200,10 @@ export default function Join({ resume, admin = false }) {
     if (!creds) {
       const c = { id: application.id, token: data.token }
       setCreds(c)
-      if (!admin) saved.set(c)
+      if (!admin) {
+        saved.set(c)
+        dropLocal(stepKey(null)); dropLocal(draftKey(null))
+      }
     }
     setApp(application)
     setForm((f) => ({ ...f, partners: toForm(application).partners, advocates: toForm(application).advocates }))
@@ -138,7 +211,7 @@ export default function Join({ resume, admin = false }) {
   }, [form, creds])
 
   const next = async () => {
-    const m = missing(step, form, admin)
+    const m = missing(step, form, admin, app, options)
     if (m.length) { setErrors([`Please add: ${m.join(', ')}.`]); return }
     setBusy(true); setErrors([])
     try {
@@ -149,7 +222,16 @@ export default function Join({ resume, admin = false }) {
     } catch (e) { setErrors(errorLines(e)) } finally { setBusy(false) }
   }
 
-  const back = () => { setErrors([]); setDir(-1); setStep((s) => s - 1); window.scrollTo(0, 0) }
+  const back = async () => {
+    setErrors([])
+    // Save what was typed on this page before going back, so Back never throws answers away.
+    if (step > 0 && creds) {
+      setBusy(true)
+      try { await save() } catch (e) { setErrors(errorLines(e)); setBusy(false); return }
+      setBusy(false)
+    }
+    setDir(-1); setStep((s) => s - 1); window.scrollTo(0, 0)
+  }
 
   const upload = async (docType, file, advocateId) => {
     const fd = new FormData()
@@ -171,14 +253,41 @@ export default function Join({ resume, admin = false }) {
         ? await portalApi(`onboarding/admin/applications/${creds.id}/submit-approved/`, { method: 'POST', headers: { 'X-Applicant-Token': creds.token } })
         : await jreq(`applications/${creds.id}/submit/`, { method: 'POST', token: creds.token })
       setDone(result)
-      if (!admin) saved.set(creds)
+      if (!admin) {
+        saved.set(creds)
+        dropLocal(stepKey(creds)); dropLocal(draftKey(creds))
+        dropLocal(stepKey(null)); dropLocal(draftKey(null))
+      }
     } catch (e) { setErrors(errorLines(e)) } finally { setBusy(false) }
   }
 
   const docsFor = (type, advocateId = null) => (app?.documents || []).filter((d) => d.doc_type === type && (d.advocate_id || null) === advocateId)
 
+  if (loadError) {
+    return (
+      <JoinShell embedded={admin}>
+        <div className="j-card">
+          <div className="j-errors" role="alert"><CircleAlert size={18} /><ul><li>{loadError}</li></ul></div>
+          <div className="j-nav">
+            <a className="btn btn-ghost" href={admin ? '/app/admin/firms' : '/join'}><ArrowLeft size={16} /> {admin ? 'Back to law firms' : 'Start again'}</a>
+            {!admin && <button className="btn btn-gold" onClick={() => window.location.reload()}>Try again</button>}
+          </div>
+        </div>
+      </JoinShell>
+    )
+  }
+
   if (booting || !options) {
-    return <JoinShell embedded={admin}><div className="j-center"><Loader2 className="spin" size={28} /></div></JoinShell>
+    return (
+      <JoinShell embedded={admin}>
+        {optionsError && !booting ? (
+          <div className="j-card">
+            <div className="j-errors" role="alert"><CircleAlert size={18} /><ul><li>{optionsError}</li></ul></div>
+            <div className="j-nav"><button className="btn btn-gold" onClick={loadOptions}>Try again</button></div>
+          </div>
+        ) : <div className="j-center"><Loader2 className="spin" size={28} /></div>}
+      </JoinShell>
+    )
   }
 
   if (done) {
@@ -341,7 +450,6 @@ export default function Join({ resume, admin = false }) {
                       <Field label={t(L('Namba ya Roll', 'Roll number'))} required><input value={a.roll_number} onChange={(e) => setList('advocates', i, { roll_number: e.target.value })} /></Field>
                       <Field label={t(L('Simu', 'Mobile'))}><input type="tel" value={a.phone_e164} onChange={(e) => setList('advocates', i, { phone_e164: e.target.value })} /></Field>
                       <Field label={t(L('Barua pepe', 'Email'))} required><input type="email" value={a.email} onChange={(e) => setList('advocates', i, { email: e.target.value })} /></Field>
-                      <Field label={t(L('Namba ya Practising Certificate', 'Practising certificate number'))} required><input value={a.practising_certificate} onChange={(e) => setList('advocates', i, { practising_certificate: e.target.value })} /></Field>
                       <Field label={t(L('Cheti kinaisha tarehe', 'Certificate expiry date'))} required><input type="date" value={a.certificate_expiry} onChange={(e) => setList('advocates', i, { certificate_expiry: e.target.value })} /></Field>
                     </div>
                     <h4 className="j-sub">{t(L('Utaalamu wa wakili', "Advocate's expertise"))}</h4>
@@ -350,6 +458,7 @@ export default function Join({ resume, admin = false }) {
                   </div>
                 ))}
                 <button type="button" className="j-add" onClick={() => set('advocates')([...form.advocates, blankAdvocate()])}><Plus size={16} /> {t(L('Ongeza wakili', 'Add an advocate'))}</button>
+                {!admin && <p className="j-note">{t(L('CLC itakagua na kuthibitisha namba ya practising certificate ya kila wakili wakati wa mapitio.', 'CLC will check and record each advocate’s practising certificate during its review.'))}</p>}
               </Section>
             )}
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import './homepage.css'
 import Navbar from './components/Navbar.jsx'
 import HeroSlider from './components/HeroSlider.jsx'
 import { ServiceBands, ServicesOverview } from './components/Services.jsx'
@@ -40,8 +41,10 @@ export default function App() {
   }
   if (path.startsWith('/app')) return <Dashboard path={path} />
 
+  const isHome = path !== '/media' && path !== '/live' && !legal && !mediaId
+
   return (
-    <>
+    <div className={isHome ? 'clc-home' : undefined}>
       <Navbar />
       {path === '/media' ? (
         <MediaArchive />
@@ -67,6 +70,6 @@ export default function App() {
       <LiveMini hidden={path === '/live'} />
       <AppointmentModal />
       <FloatingWA />
-    </>
+    </div>
   )
 }

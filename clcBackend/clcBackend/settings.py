@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'notifications',
     'tracking',
     'chatbot',
+    'chatmedia',
     'onboarding',
     'appointments',
 ]
@@ -69,7 +70,6 @@ REST_FRAMEWORK = {
 
 # Links in emails (law firm applications, temporary passwords)
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:5173')
-DEFAULT_FROM_EMAIL =env('DEFAULT_FROM_EMAIL', default='CLC <no-reply@clc.tz>')
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
@@ -190,15 +190,11 @@ else:
     MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
 # Extra addresses that receive a notice for every new appointment (CLC admins always do)
 APPOINTMENT_NOTIFY_EMAILS = env.list('APPOINTMENT_NOTIFY_EMAILS', default=[])
-DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='CLC WhatsApp bot <no-reply@clc.tz>')
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='CLC <no-reply@clc.tz>')
 
 
 # Client documents received on WhatsApp (use S3 through django-storages in production)
 MEDIA_ROOT = env('STORAGE_DIR', default=str(BASE_DIR / 'storage'))
-
-# Daily database backup (core/backups.py): where the dump files are kept, and the pg_dump program
-BACKUP_DIR = env('BACKUP_DIR', default=str(BASE_DIR / 'backups'))
-PG_DUMP = env('PG_DUMP', default='pg_dump')
 
 # YouTube Data API key (Google Cloud Console > YouTube Data API v3): lets the website detect when CLC goes live
 YOUTUBE_API_KEY = env('YOUTUBE_API_KEY', default='')
