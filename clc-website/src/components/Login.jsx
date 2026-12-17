@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Building2, Check, Eye, EyeOff, Loader2, Lock, Mail, Scale, ShieldCheck, UserRound } from 'lucide-react'
 import { useLang } from '../i18n.jsx'
@@ -26,6 +26,15 @@ const T = {
   confirmPw: { sw: 'Thibitisha nenosiri', en: 'Confirm password', zh: '确认密码' },
   savePw: { sw: 'Hifadhi na uendelee', en: 'Save and continue', zh: '保存并继续' },
   mismatch: { sw: 'Manenosiri hayafanani.', en: 'The passwords do not match.', zh: '两次输入的密码不一致。' },
+  forgot: { sw: 'Umesahau nenosiri?', en: 'Forgot password?', zh: '忘记密码？' },
+  forgotTitle: { sw: 'Weka upya nenosiri', en: 'Reset your password', zh: '重置密码' },
+  forgotSub: { sw: 'Weka barua pepe yako. Tutakutumia kiungo cha kuweka nenosiri jipya.', en: "Enter your email and we'll send you a reset link.", zh: '输入您的邮箱，我们将发送重置链接。' },
+  sendLink: { sw: 'Tuma kiungo', en: 'Send reset link', zh: '发送重置链接' },
+  forgotSent: { sw: 'Ikiwa akaunti ipo, kiungo kimetumwa kwenye barua pepe yako.', en: 'If an account exists, a reset link has been sent to your email.', zh: '如果账户存在，重置链接已发送到您的邮箱。' },
+  resetTitle: { sw: 'Weka nenosiri jipya', en: 'Set a new password', zh: '设置新密码' },
+  resetSub: { sw: 'Weka nenosiri jipya la akaunti yako.', en: 'Choose a new password for your account.', zh: '为您的账户设置新密码。' },
+  resetDone: { sw: 'Nenosiri limebadilishwa. Unaweza kuingia sasa.', en: 'Password updated. You can sign in now.', zh: '密码已更新，您现在可以登录。' },
+  backToSignIn: { sw: 'Rudi kuingia', en: 'Back to sign in', zh: '返回登录' },
   errors: {
     invalid_credentials: { sw: 'Barua pepe au nenosiri si sahihi.', en: 'Incorrect email or password.', zh: '邮箱或密码不正确。' },
     no_active_role: {
@@ -34,6 +43,7 @@ const T = {
       zh: '您的账号没有可用角色，请联系管理员。',
     },
     invalid_role: { sw: 'Jukumu hili halipatikani.', en: 'That role is not available.', zh: '该角色不可用。' },
+    invalid_or_expired: { sw: 'Kiungo si sahihi au kimeisha muda. Omba kingine.', en: 'This reset link is invalid or has expired. Please request a new one.', zh: '此重置链接无效或已过期，请重新申请。' },
     network: { sw: 'Imeshindikana kufikia seva. Jaribu tena.', en: 'Could not reach the server. Try again.', zh: '无法连接服务器，请重试。' },
   },
 }
@@ -119,6 +129,54 @@ export default function Login() {
     }
   }
 
+  const [info, setInfo] = useState('')
+  const [resetCtx, setResetCtx] = useState(null) // {uid, token}
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('reset') === '1' && q.get('uid') && q.get('token')) {
+      setResetCtx({ uid: q.get('uid'), token: q.get('token') })
+      setStep('resetpw')
+      setError('')
+      setInfo('')
+    }
+  }, [])
+
+  const sendResetLink = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    setInfo('')
+    try {
+      await post('/api/auth/forgot-password/', { email })
+      setInfo(t(T.forgotSent))
+    } catch (err) {
+      fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitReset = async (e) => {
+    e.preventDefault()
+    if (newPw !== confirmPw) { setError(t(T.mismatch)); return }
+    setBusy(true)
+    setError('')
+    try {
+      await post('/api/auth/reset-password/', { uid: resetCtx.uid, token: resetCtx.token, new_password: newPw })
+      setInfo(t(T.resetDone))
+      setResetCtx(null)
+      setNewPw('')
+      setConfirmPw('')
+      setStep('credentials')
+      window.history.replaceState(window.history.state, '', '/login')
+    } catch (err) {
+      setError(err.data?.errors?.join(' ') || t(T.errors[err.message] || T.errors.network))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const reset = () => {
     setStep('credentials')
     setPassword('')
@@ -167,10 +225,52 @@ export default function Login() {
                 </label>
 
                 {error && <p className="login-error" role="alert">{error}</p>}
+                {info && <p className="login-sub" role="status">{info}</p>}
 
                 <button className="btn btn-gold btn-lg login-submit" disabled={busy}>
                   {busy ? <Loader2 size={18} className="spin" /> : t(T.signIn)}
                 </button>
+                <button type="button" className="btn btn-ghost login-other" onClick={() => { setError(''); setInfo(''); setStep('forgot') }}>{t(T.forgot)}</button>
+              </motion.form>
+            )}
+
+            {step === 'forgot' && (
+              <motion.form key="f" onSubmit={sendResetLink} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3 }}>
+                <h2>{t(T.forgotTitle)}</h2>
+                <p className="login-sub">{t(T.forgotSub)}</p>
+                <label className="field">
+                  <span>{t(T.email)}</span>
+                  <div className="field-box">
+                    <Mail size={18} />
+                    <input type="email" autoComplete="username" required autoFocus placeholder={t(T.emailPlaceholder)} value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                </label>
+                {error && <p className="login-error" role="alert">{error}</p>}
+                {info && <p className="login-sub" role="status">{info}</p>}
+                <button className="btn btn-gold btn-lg login-submit" disabled={busy}>
+                  {busy ? <Loader2 size={18} className="spin" /> : t(T.sendLink)}
+                </button>
+                <button type="button" className="btn btn-ghost login-other" onClick={() => { setError(''); setInfo(''); setStep('credentials') }}>{t(T.backToSignIn)}</button>
+              </motion.form>
+            )}
+
+            {step === 'resetpw' && (
+              <motion.form key="rp" onSubmit={submitReset} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3 }}>
+                <h2>{t(T.resetTitle)}</h2>
+                <p className="login-sub">{t(T.resetSub)}</p>
+                <label className="field">
+                  <span>{t(T.newPw)}</span>
+                  <div className="field-box"><Lock size={18} /><input type="password" autoComplete="new-password" required minLength={8} autoFocus value={newPw} onChange={(e) => setNewPw(e.target.value)} /></div>
+                </label>
+                <label className="field">
+                  <span>{t(T.confirmPw)}</span>
+                  <div className="field-box"><Lock size={18} /><input type="password" autoComplete="new-password" required value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} /></div>
+                </label>
+                {error && <p className="login-error" role="alert">{error}</p>}
+                <button className="btn btn-gold btn-lg login-submit" disabled={busy}>
+                  {busy ? <Loader2 size={18} className="spin" /> : t(T.savePw)}
+                </button>
+                <button type="button" className="btn btn-ghost login-other" onClick={() => { setError(''); setInfo(''); setResetCtx(null); window.history.replaceState(window.history.state, '', '/login'); setStep('credentials') }}>{t(T.backToSignIn)}</button>
               </motion.form>
             )}
 

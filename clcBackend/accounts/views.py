@@ -180,3 +180,68 @@ def logout(request):
     UserSession.objects.filter(id=request.auth.get('session_id'), ended_at__isnull=True).update(
         ended_at=timezone.now(), end_reason=SessionEndReason.SIGN_OUT)
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def forgot_password(request):
+    """Send a password reset link. Always returns 204 so account existence is not revealed."""
+    from django.conf import settings
+    from django.contrib.auth.tokens import default_token_generator
+    from django.core.mail import send_mail
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+    from .models import MemberRole, User
+
+    email = (request.data.get('email') or '').strip().lower()
+    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    if user:
+        roles = set(user.memberships.filter(status=MembershipStatus.ACTIVE).values_list('role', flat=True))
+        if roles & {MemberRole.CLC_ADMIN, MemberRole.ADVOCATE}:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            link = f"{settings.FRONTEND_URL}/login?reset=1&uid={uid}&token={token}"
+            body = (
+                f"Hello {user.full_name},\n\n"
+                f"We received a request to reset your CLC portal password.\n\n"
+                f"Set a new password: {link}\n\n"
+                f"If you did not ask for this, you can ignore this email."
+            )
+            try:
+                from_email = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '').strip()
+                if not from_email or '@' not in from_email:
+                    from_email = (getattr(settings, 'EMAIL_HOST_USER', '') or '').strip() or 'no-reply@localhost'
+                send_mail('Reset your CLC password', body, from_email, [user.email], fail_silently=False)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception('Password reset email failed')
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def reset_password(request):
+    """Set a new password using the token from the reset email."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+    from .models import User
+
+    uid = request.data.get('uid') or ''
+    token = request.data.get('token') or ''
+    new = request.data.get('new_password') or ''
+    try:
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)
+    except Exception:
+        return Response({'detail': 'invalid_or_expired'}, status=status.HTTP_400_BAD_REQUEST)
+    if not default_token_generator.check_token(user, token):
+        return Response({'detail': 'invalid_or_expired'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        validate_password(new, user)
+    except ValidationError as exc:
+        return Response({'detail': 'weak_password', 'errors': list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+    user.set_password(new)
+    user.must_change_password = False
+    user.save()
+    return Response(status=status.HTTP_204_NO_CONTENT)

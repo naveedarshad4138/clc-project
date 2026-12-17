@@ -182,6 +182,7 @@ if env('EMAIL_HOST', default=''):
                 'username': env('EMAIL_HOST_USER', default=''),
                 'password': env('EMAIL_HOST_PASSWORD', default=''),
                 'use_tls': env.bool('EMAIL_USE_TLS', default=True),
+                'use_ssl': env.bool('EMAIL_USE_SSL', default=False),
                 'timeout': 20,
             },
         },
