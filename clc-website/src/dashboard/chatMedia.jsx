@@ -127,7 +127,7 @@ function EmojiPicker({ onPick, disabled }) {
 
 /* ---------------------------------------------------------------- voice recording */
 
-const WHATSAPP_VOICE = ['audio/ogg;codecs=opus', 'audio/ogg', 'audio/mp4', 'audio/aac']
+const WHATSAPP_VOICE = ['audio/ogg;codecs=opus', 'audio/ogg']
 const TEAM_VOICE = ['audio/ogg;codecs=opus', 'audio/ogg', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
 const VOICE_EXT = { 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/webm': 'webm' }
 
