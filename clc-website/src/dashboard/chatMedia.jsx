@@ -238,7 +238,7 @@ export function ComposerTools({ file, onFile, onClear, onEmoji, whatsapp, disabl
         <input ref={input} className="cm-input" type="file" accept={whatsapp ? WHATSAPP_FILES : TEAM_FILES}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} />
         <EmojiPicker onPick={onEmoji} disabled={locked || rec.recording} />
-        {rec.supported && (rec.recording ? (
+        {rec.recording ? (
           <>
             <button type="button" className="cm-tool cm-rec-stop" title="Stop and attach the voice note" onClick={rec.stop}><Square size={14} fill="currentColor" /></button>
             <button type="button" className="cm-tool" title="Cancel the recording" onClick={rec.cancel}><X size={16} /></button>
@@ -247,7 +247,7 @@ export function ComposerTools({ file, onFile, onClear, onEmoji, whatsapp, disabl
         ) : (
           <button type="button" className="cm-tool" title="Record a voice note" aria-label="Record a voice note"
             disabled={locked || !!file} onClick={rec.start}><Mic size={18} /></button>
-        ))}
+        )}
         {hint && !file && <span className="cm-hint">{hint}</span>}
       </div>
 
