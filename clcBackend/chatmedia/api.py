@@ -165,6 +165,27 @@ def _check_whatsapp_file(upload):
     return (kind, mime), None
 
 
+def _bad_whatsapp_audio(upload, mime, kind):
+    """Reject MP4/M4A 'voice notes' that are actually video containers (e.g. vp09+Opus), which Meta
+    accepts on upload but fails to deliver (131053). Voice-note only; other uploads unchanged."""
+    if kind != MediaKind.AUDIO or base_mime(mime) not in ('audio/mp4', 'audio/x-m4a'):
+        return None
+    head = upload.read(262144)
+    try:
+        upload.seek(0)
+    except Exception:
+        return None
+    if b'ftyp' not in head[:16]:
+        return None
+    if any(codec in head for codec in (b'vp09', b'av01', b'avc1', b'avc3', b'hev1', b'hvc1')):
+        return ('This voice note is not a WhatsApp-compatible audio file (it contains video). '
+                'Please record again, or send an OGG (Opus) or AAC (.m4a) voice note.')
+    if b'mp4a' not in head:
+        return ('This voice note is not in a WhatsApp-compatible format (missing AAC audio). '
+                'Please record again, or send an OGG (Opus) or AAC (.m4a) voice note.')
+    return None
+
+
 def _ensure_file(a):
     """Fetch a client's file from Meta the first time somebody opens it, then keep our own copy."""
     if a.storage_key and default_storage.exists(a.storage_key):
@@ -207,6 +228,9 @@ def _send_media(request, c, me):
     if problem:
         return None, Response({'detail': problem}, status=400)
     kind, mime = checked
+    audio_problem = _bad_whatsapp_audio(upload, mime, kind)
+    if audio_problem:
+        return None, Response({'detail': audio_problem}, status=400)
 
     if c.status != ConversationStatus.WITH_STAFF:  # sending takes the chat over, exactly like text
         inbox.take_over_chat(request, c, me)
