@@ -107,14 +107,14 @@ export const UI = {
     eyebrow: { sw: 'Kwa Nini Sisi', en: 'Why Choose Us', zh: '为何选择我们' },
     title: { sw: 'Kwa nini utuchague Community Legal Clinic (CLC)', en: 'Why choose Community Legal Clinic (CLC)', zh: '为何选择 Community Legal Clinic (CLC)' },
     body: {
-      sw: 'Jukwaa la Community Legal Clinic linakuunganisha na mtandao wa mawakili mbalimbali wenye sifa kote Tanzania — hilo ndilo tunalofanya, kukuunganisha na wakili sahihi kwa haraka. Watu wengi huona hali yao kama si suala la kisheria, kumbe ni suala la kisheria kabisa — na hudhani msaada ni ghali. Kwa kweli si ghali, ila wengi tu hawajui fursa hii ipo.',
-      en: 'The Community Legal Clinic platform connects you to a network of many different lawyers across the country — that is exactly what we do, linking you to the right advocate, fast. Many people see their situation as "not a legal issue" when it actually is one — and assume getting help costs a lot. In truth it isn’t that expensive; most people simply don’t know the option exists.',
+      sw: 'Jukwaa la Community Legal Clinic linakuunganisha na mtandao wa mawakili mbalimbali wenye sifa kote Tanzania — hilo ndilo tunalofanya, kukuunganisha na wakili sahihi kwa haraka.',
+      en: 'The Community Legal Clinic platform connects you to a network of many different lawyers across the country — that is exactly what we do, linking you to the right advocate, fast.',
       zh: 'Community Legal Clinic 平台将您与全国各地众多合格律师联系起来——这正是我们所做的，快速为您匹配合适的律师。很多人觉得自己遇到的情况"不算法律问题"，但实际上正是法律问题；也常以为寻求帮助费用高昂，其实并不贵，只是大多数人并不知道这个渠道存在。',
     },
     points: [
-      { sw: 'Tunakuunganisha na mawakili wengi tofauti kote nchini', en: 'We connect you to many different lawyers across the country', zh: '为您连接全国各地众多不同的律师' },
-      { sw: 'Tunakusaidia kutambua kuwa ni suala la kisheria', en: 'We help you recognise when it really is a legal issue', zh: '帮助您识别这确实是一个法律问题' },
-      { sw: 'Si ghali kama watu wengi wanavyodhani', en: 'It’s more affordable than most people assume', zh: '费用比大多数人想象的要实惠' },
+      // { sw: 'Tunakuunganisha na mawakili wengi tofauti kote nchini', en: 'We connect you to many different lawyers across the country', zh: '为您连接全国各地众多不同的律师' },
+      // { sw: 'Tunakusaidia kutambua kuwa ni suala la kisheria', en: 'We help you recognise when it really is a legal issue', zh: '帮助您识别这确实是一个法律问题' },
+      // { sw: 'Si ghali kama watu wengi wanavyodhani', en: 'It’s more affordable than most people assume', zh: '费用比大多数人想象的要实惠' },
     ],
   },
   testimonials: {
