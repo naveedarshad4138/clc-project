@@ -29,7 +29,7 @@ function LaptopMock() {
   return (
     <div className="laptop">
       <div className="screen">
-        <div className="vtile big"><img src="/images/lawyer-help.png" alt="" /><span>Advocate</span></div>
+        <div className="vtile big"><img src="/images/lawyer-help.jpeg" alt="" /><span>Advocate</span></div>
         <div className="vtile"><Users size={22} /><span>You</span></div>
         <div className="vbar"><Mic size={12} /><Video size={12} /><span className="end" /></div>
       </div>
@@ -96,7 +96,7 @@ export function PartnerSection() {
           <a className="btn btn-gold btn-lg btn-shine" href="/join">
             <Handshake size={20} /> {t(P.cta)} <ArrowRight size={18} />
           </a>
-          <small className="partner-note">{t(P.note)}</small>
+          {/* <small className="partner-note">{t(P.note)}</small> */}
         </Reveal>
         <div className="partner-visual">
           <div className="partner-ring"><Handshake size={44} /><span>CLC</span></div>

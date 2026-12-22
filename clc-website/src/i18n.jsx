@@ -90,7 +90,7 @@ export const UI = {
       zh: '您是律师事务所吗？与我们合作，触达坦桑尼亚各地更多客户，共同提供更优质的法律服务。',
     },
     perks: [
-      { t: { sw: 'Wateja wapya', en: 'New clients', zh: '更多客户' }, d: { sw: 'Pokea rufaa za kesi zinazoendana na utaalamu wako.', en: 'Receive case referrals that match your expertise.', zh: '获得与您专长相符的案件转介。' } },
+      { t: { sw: 'Hudumia', en: 'New clients', zh: '更多客户' }, d: { sw: 'Pokea rufaa za kesi zinazoendana na utaalamu wako.', en: 'Receive case referrals that match your expertise.', zh: '获得与您专长相符的案件转介。' } },
       { t: { sw: 'Mtandao wa mawakili', en: 'Lawyer network', zh: '律师网络' }, d: { sw: 'Fanya kazi pamoja na mawakili wenye sifa kote nchini.', en: 'Work alongside qualified advocates nationwide.', zh: '与全国合格律师并肩合作。' } },
       { t: { sw: 'Chapa na uaminifu', en: 'Brand & trust', zh: '品牌与信任' }, d: { sw: 'Nufaika na jukwaa linaloaminika na jamii.', en: 'Grow with a platform the community already trusts.', zh: '借助社区信赖的平台共同成长。' } },
       { t: { sw: 'Ukuaji wa pamoja', en: 'Shared growth', zh: '共同成长' }, d: { sw: 'Tukue pamoja kwa uwazi, heshima na weledi.', en: 'Grow together with transparency, respect and professionalism.', zh: '以透明、尊重和专业精神共同发展。' } },

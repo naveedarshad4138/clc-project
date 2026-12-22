@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { CalendarDays } from 'lucide-react'
 import { UI, useLang } from '../i18n.jsx'
 import { WhatsAppIcon } from './Icons.jsx'
@@ -47,11 +47,20 @@ const textVariants = {
 export default function HeroSlider() {
   const { t } = useLang()
   const [index, setIndex] = useState(0)
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches)
 
   useEffect(() => {
+    const m = window.matchMedia('(max-width: 720px)')
+    const onChange = () => setMobile(m.matches)
+    m.addEventListener?.('change', onChange)
+    return () => m.removeEventListener?.('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    if (mobile) { setIndex(0); return }
     const id = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), DURATION)
     return () => clearTimeout(id)
-  }, [index])
+  }, [index, mobile])
 
   const slide = SLIDES[index]
   const copy = UI.hero[index]
@@ -74,45 +83,40 @@ export default function HeroSlider() {
 
       <div className={`container hero-grid${slide.reverse ? ' hero-grid--rev' : ''}`}>
         <div className="hero-copy">
-          <AnimatePresence mode="wait">
-            <motion.div key={index} className="hero-copy-in">
-              <span className="home-eyebrow">{t(HOME_COPY.eyebrow)}</span>
-              <motion.h1
-                className={slide.compact ? 'hero-h1-sm' : undefined}
-                custom={1}
-                variants={textVariants}
-                initial="hidden"
-                animate="show"
-                exit="exit"
-              >
-                {index === 0 ? (
-                  <>{t(HOME_COPY.title)} <em>{t(HOME_COPY.accent)}</em></>
-                ) : (
-                  <>{t(copy.title)}<br />{t(copy.title2)} <em>{t(copy.accent)}</em></>
-                )}
-              </motion.h1>
-              {index === 0 && <p className="home-hero-intro">{t(HOME_COPY.intro)}</p>}
-              <motion.div className="hero-ctas" custom={3} variants={textVariants} initial="hidden" animate="show" exit="exit">
-                <a href={waLink(slide.wa)} target="_blank" rel="noreferrer" className="btn btn-wa btn-lg">
-                  <WhatsAppIcon /> {t(UI.cta.whatsapp)}
-                </a>
-                <a href="#book" className="btn btn-outline-gold btn-lg"><CalendarDays size={18} /> {t(HOME_COPY.book)}</a>
-              </motion.div>
+          <motion.div key={index} className="hero-copy-in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
+            <span className="home-eyebrow">{t(HOME_COPY.eyebrow)}</span>
+            <motion.h1
+              className={slide.compact ? 'hero-h1-sm' : undefined}
+              custom={1}
+              variants={textVariants}
+              initial="hidden"
+              animate="show"
+            >
+              {index === 0 ? (
+                <>{t(HOME_COPY.title)} <em>{t(HOME_COPY.accent)}</em></>
+              ) : (
+                <>{t(copy.title)}<br />{t(copy.title2)} <em>{t(copy.accent)}</em></>
+              )}
+            </motion.h1>
+            {index === 0 && <p className="home-hero-intro">{t(HOME_COPY.intro)}</p>}
+            <motion.div className="hero-ctas" custom={3} variants={textVariants} initial="hidden" animate="show">
+              <a href={waLink(slide.wa)} target="_blank" rel="noreferrer" className="btn btn-wa btn-lg">
+                <WhatsAppIcon /> {t(UI.cta.whatsapp)}
+              </a>
+              <a href="#book" className="btn btn-outline-gold btn-lg"><CalendarDays size={18} /> {t(HOME_COPY.book)}</a>
             </motion.div>
-          </AnimatePresence>
+          </motion.div>
         </div>
 
         <div className="hero-visual">
-          <AnimatePresence mode="wait">
-            <motion.div key={index} className="arch" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-              {/\.(mp4|webm|ogg)(\?|$)/i.test(slide.main) ? (
-                <video src={slide.main} autoPlay muted loop playsInline preload="metadata" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
-              ) : (
-                <img src={slide.main} alt="" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
-              )}
-              <span className="home-photo-label" aria-hidden="true">Community Legal Clinic</span>
-            </motion.div>
-          </AnimatePresence>
+          <motion.div key={index} className="arch" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
+            {/\.(mp4|webm|ogg)(\?|$)/i.test(slide.main) ? (
+              <video src={slide.main} autoPlay muted loop playsInline preload="metadata" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+            ) : (
+              <img src={slide.main} alt="" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+            )}
+            <span className="home-photo-label" aria-hidden="true">Community Legal Clinic</span>
+          </motion.div>
         </div>
       </div>
     </section>

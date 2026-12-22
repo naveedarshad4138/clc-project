@@ -15,7 +15,7 @@ export function ServicesOverview() {
       <div className="container">
         <span className="home-eyebrow">{t(UI.services.eyebrow)}</span>
         <SectionHead
-          title={t({ sw: 'Unahitaji msaada gani?', en: 'What can we help you with?', zh: '您需要什么帮助？' })}
+          title={t({ sw: 'Unahitaji Huduma Gani?', en: 'What can we help you with?', zh: '您需要什么帮助？' })}
           sub={t({ sw: 'Chagua huduma inayohusu jambo lako.', en: 'Choose the service that fits your needs.', zh: '选择符合您需求的服务。' })}
         />
       </div>
