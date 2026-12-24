@@ -20,7 +20,6 @@ const SLIDES = [
     main: '/images/man-people.mp4',
     mainPos: 'center top',
     fit: 'cover',
-    compact: true,
     reverse: true,
     wa: 'Nataka kujua zaidi kuhusu huduma zenu',
   },
@@ -36,6 +35,18 @@ const HOME_COPY = {
     en: 'Have a legal question? Start on WhatsApp or book a time to speak with an advocate.',
     zh: '有法律问题？通过 WhatsApp 联系我们，或预约与律师交谈。',
   },
+}
+
+const SLIDE2_COPY = {
+  title: { sw: 'Ongea na wakili', en: 'Talk to a lawyer', zh: '与律师沟通' },
+  title2: { sw: 'popote ulipo.', en: 'wherever you are.', zh: '无论身在何处。' },
+  intro: {
+    sw: 'Anza WhatsApp, weka miadi kwa simu au video, au kutana na wakili ana kwa ana.',
+    en: 'Start on WhatsApp, book a phone or video appointment, or meet a lawyer in person.',
+    zh: '通过 WhatsApp 开始咨询，预约电话或视频会谈，或与律师面对面交流。',
+  },
+  wa: { sw: 'Ongea nasi WhatsApp', en: 'Chat with us on WhatsApp', zh: '通过 WhatsApp 联系我们' },
+  book: { sw: 'Weka Miadi', en: 'Book an Appointment', zh: '预约咨询' },
 }
 
 const textVariants = {
@@ -63,7 +74,6 @@ export default function HeroSlider() {
   }, [index, mobile])
 
   const slide = SLIDES[index]
-  const copy = UI.hero[index]
 
   return (
     <section id="home" className="hero">
@@ -86,7 +96,6 @@ export default function HeroSlider() {
           <motion.div key={index} className="hero-copy-in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
             <span className="home-eyebrow">{t(HOME_COPY.eyebrow)}</span>
             <motion.h1
-              className={slide.compact ? 'hero-h1-sm' : undefined}
               custom={1}
               variants={textVariants}
               initial="hidden"
@@ -95,15 +104,15 @@ export default function HeroSlider() {
               {index === 0 ? (
                 <>{t(HOME_COPY.title)} <em>{t(HOME_COPY.accent)}</em></>
               ) : (
-                <>{t(copy.title)}<br />{t(copy.title2)} <em>{t(copy.accent)}</em></>
+                <>{t(SLIDE2_COPY.title)}<br /><em>{t(SLIDE2_COPY.title2)}</em></>
               )}
             </motion.h1>
-            {index === 0 && <p className="home-hero-intro">{t(HOME_COPY.intro)}</p>}
+            <p className="home-hero-intro">{t(index === 0 ? HOME_COPY.intro : SLIDE2_COPY.intro)}</p>
             <motion.div className="hero-ctas" custom={3} variants={textVariants} initial="hidden" animate="show">
               <a href={waLink(slide.wa)} target="_blank" rel="noreferrer" className="btn btn-wa btn-lg">
-                <WhatsAppIcon /> {t(UI.cta.whatsapp)}
+                <WhatsAppIcon /> {t(index === 0 ? UI.cta.whatsapp : SLIDE2_COPY.wa)}
               </a>
-              <a href="#book" className="btn btn-outline-gold btn-lg"><CalendarDays size={18} /> {t(HOME_COPY.book)}</a>
+              <a href="#book" className="btn btn-outline-gold btn-lg"><CalendarDays size={18} /> {t(index === 0 ? HOME_COPY.book : SLIDE2_COPY.book)}</a>
             </motion.div>
           </motion.div>
         </div>
