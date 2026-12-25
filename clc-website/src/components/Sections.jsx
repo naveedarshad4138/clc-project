@@ -25,15 +25,10 @@ function PhoneMock() {
     </div>
   )
 }
-function LaptopMock() {
+function MeetingMock() {
   return (
-    <div className="laptop">
-      <div className="screen">
-        <div className="vtile big"><img src="/images/lawyer-help.jpeg" alt="" /><span>Advocate</span></div>
-        <div className="vtile"><Users size={22} /><span>You</span></div>
-        <div className="vbar"><Mic size={12} /><Video size={12} /><span className="end" /></div>
-      </div>
-      <div className="base" />
+    <div className="signmock">
+      <img src="/images/lawyer-help.jpeg" alt="" loading="lazy" />
     </div>
   )
 }
@@ -51,7 +46,7 @@ function SignMock() {
 export function HowItWorks() {
   const { t } = useLang()
   const H = UI.how
-  const mocks = [<PhoneMock key="p" />, <LaptopMock key="l" />, <SignMock key="s" />]
+  const mocks = [<PhoneMock key="p" />, <MeetingMock key="m" />, <SignMock key="s" />]
   const icons = [WhatsAppIcon, CalendarDays, Handshake]
   return (
     <section className="section how" id="contact">

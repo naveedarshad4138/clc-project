@@ -77,7 +77,7 @@ export const UI = {
     title: { sw: 'Namna ya Kuwasiliana nasi', en: 'How It Works', zh: '服务流程' },
     steps: [
       { t: { sw: 'Anza kwa WhatsApp', en: 'Start on WhatsApp', zh: '从 WhatsApp 开始' }, d: { sw: 'Wasiliana na wataalamu wetu kwa ushauri wa haraka na tathmini ya awali ya kesi.', en: 'Contact our legal experts for immediate consultation and initial case assessment.', zh: '联系我们的法律专家，获得即时咨询和初步案件评估。' } },
-      { t: { sw: 'Weka Appointment', en: 'Schedule a Meeting', zh: '预约会议' }, d: { sw: 'Simu, Zoom au Google Meet kwa majadiliano ya kina na mpango wa kisheria.', en: 'Phone, Zoom or Google Meet for a detailed discussion and legal strategy.', zh: '通过电话、Zoom 或 Google Meet 详细讨论并制定法律策略。' } },
+      { t: { sw: 'Weka Appointment', en: 'Appointment', zh: '预约会议' }, d: { sw: 'Simu, Zoom au Google Meet kwa majadiliano ya kina na mpango wa kisheria.', en: 'Phone, Zoom or Google Meet for a detailed discussion and legal strategy.', zh: '通过电话、Zoom 或 Google Meet 详细讨论并制定法律策略。' } },
       { t: { sw: 'Kutana Ana kwa Ana', en: 'Meet in Person', zh: '面对面会谈' }, d: { sw: 'Kamilisha kesi yako kwa kusaini nyaraka na taratibu za mwisho za kisheria.', en: 'Complete your case with document signing and final legal procedures.', zh: '签署文件并完成最终法律程序。' } },
     ],
   },
