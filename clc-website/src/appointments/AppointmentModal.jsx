@@ -11,7 +11,7 @@ const T = {
   title: L('Panga appointment', 'Book an appointment', '预约咨询'),
   needTitle: L('Chagua huduma', 'Choose the service', '选择服务'),
   howTitle: L('Tukutane kwa njia gani?', 'How would you like to meet?', '您希望如何见面？'),
-  general: L('Ushauri wa jumla wa kisheria', 'General legal advice', '一般法律咨询'),
+  general: L('Miadi na Timu ya CLC', 'Meeting with CLC Team', '预约与 CLC 团队会面'),
   pickDay: L('Chagua siku', 'Choose a day', '选择日期'),
   pickTime: L('Chagua saa', 'Choose a time', '选择时间'),
   eat: L('Saa za Afrika Mashariki (EAT)', 'East Africa Time (EAT)', '东非时间 (EAT)'),
