@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { CalendarDays } from 'lucide-react'
 import { UI, useLang } from '../i18n.jsx'
@@ -10,7 +11,6 @@ const SLIDES = [
     main: '/images/man-people.mp4',
     mainPos: 'center top',
     fit: 'cover',
-    reverse: true,
     wa: 'Nataka kujua zaidi kuhusu huduma zenu',
   },
 ]
@@ -34,6 +34,34 @@ const textVariants = {
   exit: { opacity: 0, y: -16, transition: { duration: 0.3 } },
 }
 
+function HeroVideo({ src, style }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    v.muted = true
+    v.defaultMuted = true
+    const play = () => { v.play().catch(() => {}) }
+    play()
+    v.addEventListener('loadeddata', play)
+    return () => v.removeEventListener('loadeddata', play)
+  }, [src])
+  return (
+    <video
+      ref={ref}
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      controls={false}
+      disablePictureInPicture
+      style={{ ...style, pointerEvents: 'none' }}
+    />
+  )
+}
+
 export default function HeroSlider() {
   const { t } = useLang()
   const slide = SLIDES[0]
@@ -54,7 +82,7 @@ export default function HeroSlider() {
       <div className="orb orb-1" />
       <div className="orb orb-2" />
 
-      <div className={`container hero-grid${slide.reverse ? ' hero-grid--rev' : ''}`}>
+      <div className="container hero-grid">
         <div className="hero-copy">
           <motion.div className="hero-copy-in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
             {/* <span className="home-eyebrow">{t(HOME_COPY.eyebrow)}</span> */}
@@ -79,7 +107,7 @@ export default function HeroSlider() {
         <div className="hero-visual">
           <motion.div className="arch" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
             {/\.(mp4|webm|ogg)(\?|$)/i.test(slide.main) ? (
-              <video src={slide.main} autoPlay muted loop playsInline preload="metadata" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
+              <HeroVideo src={slide.main} style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
             ) : (
               <img src={slide.main} alt="" style={{ objectPosition: slide.mainPos, objectFit: slide.fit }} />
             )}

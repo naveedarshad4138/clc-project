@@ -198,6 +198,10 @@ export default function Login() {
       </aside>
 
       <main className="login-main">
+        <a href="#home" className="login-brand login-mobile-brand">
+          <img src="/images/logo.png" alt="" />
+          <strong>{t(T.brand)}</strong>
+        </a>
         <div className="login-card">
           <AnimatePresence mode="wait">
             {step === 'credentials' && (
